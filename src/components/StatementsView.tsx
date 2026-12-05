@@ -314,8 +314,8 @@ export function StatementsView({
         <div>
           <h1 className="view-title">Теоретические утверждения</h1>
           <p className="view-subtitle">
-            Задание 18 · {ALL_STATEMENTS.length} утверждений и {ALL_SETS.length} наборов в формате
-            ЕГЭ
+            Задание 18 · {ALL_SETS.length} реальных задания и {ALL_STATEMENTS.length} утверждение из
+            открытого банка ФИПИ
           </p>
         </div>
 
@@ -575,9 +575,6 @@ export function StatementsView({
                       </>
                     )}
                   </div>
-                  <p className="statement-note">
-                    <StatementText text={statement.note} />
-                  </p>
                 </div>
               )}
             </div>
@@ -628,11 +625,6 @@ export function StatementsView({
                           <StatementText text={item.text} />
                         </span>
                       </button>
-                      {showAnswer && (
-                        <p className="statement-option__note">
-                          <StatementText text={item.note} />
-                        </p>
-                      )}
                     </li>
                   );
                 })}

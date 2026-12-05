@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   ALL_SETS,
   ALL_STATEMENTS,
+  SET_SIZE,
   STATEMENT_BY_ID,
   gradeSet,
+  normalizeSelection,
   setsForSection,
   setsForTopic,
   statementsForSection,
@@ -12,14 +14,27 @@ import {
 import { SECTIONS, TOPICS } from '../src/data/formulas';
 
 describe('statement bank', () => {
-  it('has unique ids and non-empty text and notes', () => {
+  it('has unique ids and non-empty text', () => {
     const ids = ALL_STATEMENTS.map((s) => s.id);
     expect(new Set(ids).size).toBe(ids.length);
 
     for (const statement of ALL_STATEMENTS) {
-      expect(statement.text.trim().length).toBeGreaterThan(10);
-      expect(statement.note.trim().length).toBeGreaterThan(10);
-      expect(typeof statement.correct).toBe('boolean');
+      expect(statement.text.trim().length, statement.id).toBeGreaterThan(20);
+      expect(typeof statement.correct, statement.id).toBe('boolean');
+    }
+  });
+
+  it('keeps the verbatim ФИПИ count', () => {
+    expect(ALL_STATEMENTS.length).toBe(201);
+    expect(ALL_SETS.length).toBe(43);
+  });
+
+  it('has no placeholder or broken characters in any text', () => {
+    for (const statement of ALL_STATEMENTS) {
+      expect(statement.text, statement.id).not.toMatch(/\uFFFD/);
+      expect(statement.text, statement.id).not.toMatch(/&[a-z]+;/i);
+      expect(statement.text, statement.id).not.toMatch(/[<>]/);
+      expect(statement.text, statement.id).toBe(statement.text.trim());
     }
   });
 
@@ -27,34 +42,41 @@ describe('statement bank', () => {
     for (const statement of ALL_STATEMENTS) {
       const topic = TOPICS.find((t) => t.id === statement.topicId);
       expect(topic, statement.id).toBeDefined();
-      expect(statement.sectionId).toBe(topic!.sectionId);
-      expect(SECTIONS.some((s) => s.id === statement.sectionId)).toBe(true);
+      expect(statement.sectionId, statement.id).toBe(topic!.sectionId);
     }
   });
 
-  it('covers every topic with at least five statements', () => {
-    for (const topic of TOPICS) {
-      const count = statementsForTopic(topic.id).length;
-      expect(count, topic.id).toBeGreaterThanOrEqual(5);
-    }
-  });
-
-  it('has both true and false statements in every topic', () => {
-    for (const topic of TOPICS) {
-      const list = statementsForTopic(topic.id);
-      expect(list.some((s) => s.correct), `${topic.id} true`).toBe(true);
-      expect(list.some((s) => !s.correct), `${topic.id} false`).toBe(true);
-    }
-  });
-
-  it('filters statements by section', () => {
+  it('filters statements by section without losing any', () => {
     for (const section of SECTIONS) {
       const list = statementsForSection(section.id);
-      expect(list.length).toBeGreaterThan(0);
-      expect(list.every((s) => s.sectionId === section.id)).toBe(true);
+      expect(list.length, section.id).toBeGreaterThan(0);
+      expect(list.every((s) => s.sectionId === section.id), section.id).toBe(true);
     }
     const total = SECTIONS.reduce((sum, s) => sum + statementsForSection(s.id).length, 0);
     expect(total).toBe(ALL_STATEMENTS.length);
+    expect(statementsForSection('all')).toHaveLength(ALL_STATEMENTS.length);
+  });
+
+  it('filters statements by topic', () => {
+    const total = TOPICS.reduce((sum, t) => sum + statementsForTopic(t.id).length, 0);
+    expect(total).toBe(ALL_STATEMENTS.length);
+    for (const topic of TOPICS) {
+      expect(
+        statementsForTopic(topic.id).every((s) => s.topicId === topic.id),
+        topic.id,
+      ).toBe(true);
+    }
+  });
+
+  it('covers every topic except СТО, where the bank has no such statements', () => {
+    for (const topic of TOPICS) {
+      const count = statementsForTopic(topic.id).length;
+      if (topic.id === 'sto') {
+        expect(count, 'sto').toBe(0);
+      } else {
+        expect(count, topic.id).toBeGreaterThan(0);
+      }
+    }
   });
 });
 
@@ -64,13 +86,20 @@ describe('exam-format sets', () => {
     expect(new Set(ids).size).toBe(ids.length);
 
     for (const set of ALL_SETS) {
-      expect(set.statementIds.length, set.id).toBe(5);
-      expect(new Set(set.statementIds).size, set.id).toBe(5);
+      expect(set.statementIds.length, set.id).toBe(SET_SIZE);
+      expect(new Set(set.statementIds).size, set.id).toBe(SET_SIZE);
       for (const id of set.statementIds) {
         expect(STATEMENT_BY_ID.has(id), `${set.id} -> ${id}`).toBe(true);
       }
-      expect(set.statements.map((s) => s.id)).toEqual(set.statementIds);
+      expect(set.statements.map((s) => s.id), set.id).toEqual(set.statementIds);
     }
+  });
+
+  it('keeps the official ФИПИ source id for every set', () => {
+    for (const set of ALL_SETS) {
+      expect(set.source, set.id).toMatch(/^[0-9a-f]{6}$/i);
+    }
+    expect(new Set(ALL_SETS.map((set) => set.source)).size).toBe(ALL_SETS.length);
   });
 
   it('gives every set two or three correct statements', () => {
@@ -80,12 +109,45 @@ describe('exam-format sets', () => {
     }
   });
 
-  it('derives correct indices from the answers', () => {
+  it('has valid, sorted, unique correct indices', () => {
+    for (const set of ALL_SETS) {
+      expect(set.correctIndices, set.id).toEqual(normalizeSelection(set.correctIndices));
+      expect(new Set(set.correctIndices).size, set.id).toBe(set.correctIndices.length);
+      expect(set.correctIndices[set.correctIndices.length - 1], set.id).toBeLessThanOrEqual(
+        SET_SIZE,
+      );
+    }
+  });
+
+  it('matches the answer flags of the statements', () => {
     for (const set of ALL_SETS) {
       const expected = set.statements
         .map((statement, index) => (statement.correct ? index + 1 : 0))
         .filter((n) => n > 0);
       expect(set.correctIndices, set.id).toEqual(expected);
+    }
+  });
+
+  it('keeps repeated statements consistent between sets', () => {
+    const truth = new Map<string, boolean>();
+    for (const set of ALL_SETS) {
+      set.statements.forEach((statement) => {
+        if (!truth.has(statement.text)) truth.set(statement.text, statement.correct);
+        expect(truth.get(statement.text), statement.id).toBe(statement.correct);
+      });
+    }
+  });
+
+  it('derives sections and topics from the statements it contains', () => {
+    for (const set of ALL_SETS) {
+      const expectedSections = SECTIONS.map((s) => s.id).filter((id) =>
+        set.statements.some((statement) => statement.sectionId === id),
+      );
+      const expectedTopics = TOPICS.map((t) => t.id).filter((id) =>
+        set.statements.some((statement) => statement.topicId === id),
+      );
+      expect(set.sectionIds, set.id).toEqual(expectedSections);
+      expect(set.topicIds, set.id).toEqual(expectedTopics);
     }
   });
 
@@ -97,29 +159,18 @@ describe('exam-format sets', () => {
     }
     for (const topic of TOPICS) {
       const list = setsForTopic(topic.id);
-      expect(list.length, topic.id).toBeGreaterThan(0);
-      expect(
-        list.every((s) => s.topicIds.length === 1 && s.topicIds[0] === topic.id),
-        topic.id,
-      ).toBe(true);
+      expect(list.every((s) => s.topicIds.includes(topic.id)), topic.id).toBe(true);
+      // Раздел 4 в банке представлен, поэтому хотя бы одна тема там непустая.
+      if (topic.id !== 'sto') expect(list.length, topic.id).toBeGreaterThan(0);
     }
+    expect(setsForSection('all')).toHaveLength(ALL_SETS.length);
   });
+});
 
-  it('spreads exam sets across the whole course', () => {
-    const examSets = ALL_SETS.filter((s) => s.id.startsWith('set-exam'));
-    expect(examSets.length).toBeGreaterThanOrEqual(10);
-
-    for (const set of examSets) {
-      expect(set.topicIds.length, `${set.id} topics`).toBe(5);
-      expect(set.sectionIds.length, `${set.id} sections`).toBeGreaterThanOrEqual(3);
-    }
-  });
-
-  it('keeps topic sets inside one topic', () => {
-    for (const set of ALL_SETS.filter((s) => s.id.startsWith('set-topic'))) {
-      expect(set.topicIds.length, set.id).toBe(1);
-      expect(set.sectionIds.length, set.id).toBe(1);
-    }
+describe('normalizeSelection', () => {
+  it('sorts, deduplicates and drops out-of-range values', () => {
+    expect(normalizeSelection([3, 1, 3, 0, 6, 2.5, 5])).toEqual([1, 3, 5]);
+    expect(normalizeSelection([])).toEqual([]);
   });
 });
 

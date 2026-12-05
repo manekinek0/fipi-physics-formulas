@@ -5,3 +5,7 @@ dist
 Thumbs.db
 *.tsbuildinfo
 .vite
+
+# Промежуточные выгрузки банка ФИПИ: их создают scripts/harvest-fipi.mjs.
+fipi-raw.json
+fipi-check.json
