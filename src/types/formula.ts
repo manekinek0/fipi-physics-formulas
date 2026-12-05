@@ -51,4 +51,4 @@ export interface SectionInfo {
   accent: string;
 }
 
-export type AppMode = 'topics' | 'topic-cards' | 'all-cards' | 'all-list';
+export type AppMode = 'topics' | 'topic-cards' | 'all-cards' | 'all-list' | 'dictation';

@@ -15,6 +15,8 @@ export function MathTex({ latex, display = false, className = '' }: MathTexProps
         throwOnError: false,
         strict: false,
         output: 'htmlAndMathml',
+        // \htmlClass нужен, чтобы пометить пропуски в диктанте.
+        trust: (context) => context.command === '\\htmlClass',
       });
     } catch {
       return latex;

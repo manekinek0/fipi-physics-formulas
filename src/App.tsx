@@ -4,11 +4,13 @@ import {
   Layers,
   List,
   Moon,
+  PenLine,
   RotateCcw,
   Sparkles,
   Sun,
 } from 'lucide-react';
 import { AllFormulasListView } from './components/AllFormulasListView';
+import { DictationView } from './components/DictationView';
 import { FlashcardsView } from './components/FlashcardsView';
 import { TopicFormulasView } from './components/TopicFormulasView';
 import { FORMULAS } from './data/formulas';
@@ -151,6 +153,15 @@ export function App() {
               <List size={15} />
               <span>Весь список</span>
             </button>
+
+            <button
+              type="button"
+              className={`mode-tab ${mode === 'dictation' ? 'is-active' : ''}`}
+              onClick={() => setMode('dictation')}
+            >
+              <PenLine size={15} />
+              <span>Диктант</span>
+            </button>
           </nav>
 
           <div className="top-actions">
@@ -221,6 +232,15 @@ export function App() {
             <AllFormulasListView
               knownIds={knownIds}
               onToggleKnown={toggleKnown}
+            />
+          )}
+
+          {mode === 'dictation' && (
+            <DictationView
+              selectedSection={selectedSection}
+              selectedTopic={selectedTopic}
+              onSelectSection={setSelectedSection}
+              onSelectTopic={setSelectedTopic}
             />
           )}
         </main>
