@@ -3,6 +3,7 @@ import {
   BookOpen,
   Layers,
   List,
+  ListChecks,
   Moon,
   PenLine,
   RotateCcw,
@@ -12,6 +13,7 @@ import {
 import { AllFormulasListView } from './components/AllFormulasListView';
 import { DictationView } from './components/DictationView';
 import { FlashcardsView } from './components/FlashcardsView';
+import { StatementsView } from './components/StatementsView';
 import { TopicFormulasView } from './components/TopicFormulasView';
 import { FORMULAS } from './data/formulas';
 import { AppMode, SectionId, TopicId } from './types/formula';
@@ -162,6 +164,15 @@ export function App() {
               <PenLine size={15} />
               <span>Диктант</span>
             </button>
+
+            <button
+              type="button"
+              className={`mode-tab ${mode === 'statements' ? 'is-active' : ''}`}
+              onClick={() => setMode('statements')}
+            >
+              <ListChecks size={15} />
+              <span>Утверждения</span>
+            </button>
           </nav>
 
           <div className="top-actions">
@@ -237,6 +248,15 @@ export function App() {
 
           {mode === 'dictation' && (
             <DictationView
+              selectedSection={selectedSection}
+              selectedTopic={selectedTopic}
+              onSelectSection={setSelectedSection}
+              onSelectTopic={setSelectedTopic}
+            />
+          )}
+
+          {mode === 'statements' && (
+            <StatementsView
               selectedSection={selectedSection}
               selectedTopic={selectedTopic}
               onSelectSection={setSelectedSection}
